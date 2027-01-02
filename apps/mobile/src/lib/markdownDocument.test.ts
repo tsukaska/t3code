@@ -54,6 +54,26 @@ it("strikes only double tildes in a user message", async () => {
     expect(nativeUserMessageMarkdown(text)).toBe(text);
 });
 
+it("links file paths with tildes in a user message to the file as written", async () => {
+  const links = async (text: string) =>
+    (await parseEnrichedMarkdown(render(nativeUserMessageMarkdown(text, true)))).children?.[0]
+      ?.children;
+  expect(await links("C:\\work\\foo~bar.txt and ~/x")).toMatchObject([
+    {
+      type: "Link",
+      attributes: { url: "C:/work/foo~bar.txt" },
+      children: [{ content: "C:\\work\\foo~bar.txt" }],
+    },
+    { type: "Text", content: " and ~/x" },
+  ]);
+  expect(await links("/tmp/a~1/b.ts:12 or /tmp/a~2/b.ts:3")).toMatchObject([
+    { attributes: { url: "/tmp/a~1/b.ts:12" }, children: [{ content: "/tmp/a~1/b.ts:12" }] },
+    { type: "Text", content: " or " },
+    { attributes: { url: "/tmp/a~2/b.ts:3" }, children: [{ content: "/tmp/a~2/b.ts:3" }] },
+  ]);
+  expect(nativeUserMessageMarkdown("C:\\a~b.txt ~/x", true, false)).not.toContain("](");
+});
+
 describe("bare URLs", () => {
   it.each([
     [

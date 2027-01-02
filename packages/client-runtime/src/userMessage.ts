@@ -94,8 +94,15 @@ export function withLiteralBareMarkers(text: string, imageChipsAreLinks = false)
 }
 
 /** A user message as the phones' native Markdown renderers take it, drawn as it was typed. */
-export function nativeUserMessageMarkdown(text: string, imageChipsAreLinks = false): string {
-  return markdownWithLiteralSingleTildes(withLiteralBareMarkers(text, imageChipsAreLinks));
+export function nativeUserMessageMarkdown(
+  text: string,
+  imageChipsAreLinks = false,
+  windowsDrivePaths?: boolean,
+): string {
+  return markdownWithLiteralSingleTildes(
+    withLiteralBareMarkers(text, imageChipsAreLinks),
+    windowsDrivePaths,
+  );
 }
 
 export function fileQuotePreview(record: ReviewCommentContextRecord) {

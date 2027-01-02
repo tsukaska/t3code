@@ -60,6 +60,12 @@ describe("userMessageMarkdown", () => {
     expect(markdown("drop ~~old~~ now")).toBe("drop ~~old~~ now");
   });
 
+  it("links a file path with a tilde to the file as written", () => {
+    expect(markdown("open C:\\work\\foo~bar.txt and ~/x")).toBe(
+      "open [C:\\\\work\\\\foo\\~bar.txt](<C:/work/foo~bar.txt>) and \\~/x",
+    );
+  });
+
   it("shows a context reference as its label, not as markdown", () => {
     const source = "look at [a_b*.ts](t3-context://v1/mention/ctx1) and https://example.com";
     expect(userMessageMarkdown(source, "look at a_b*.ts and https://example.com")).toBe(

@@ -3466,7 +3466,7 @@ function UserMessageMarkdownContent(props: UserMessageContentProps) {
   if (!hasReviewComment) {
     return (
       <SelectableMarkdownText
-        markdown={nativeUserMessageMarkdown(text, true)}
+        markdown={nativeUserMessageMarkdown(text, true, props.linkHandlers.windowsDrivePaths)}
         userMessage
         contextClipboardFragment={contextClipboardFragment}
         skills={props.skills}
@@ -3500,7 +3500,7 @@ function UserMessageMarkdownContent(props: UserMessageContentProps) {
         return (
           <SelectableMarkdownText
             key={segment.id}
-            markdown={nativeUserMessageMarkdown(text, true)}
+            markdown={nativeUserMessageMarkdown(text, true, props.linkHandlers.windowsDrivePaths)}
             userMessage
             contextClipboardFragment={contextClipboardFragment}
             skills={props.skills}
