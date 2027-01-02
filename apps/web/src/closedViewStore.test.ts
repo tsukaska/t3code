@@ -109,6 +109,15 @@ describe("closedViewStore", () => {
       first.getState().remove(before);
       const closedLast = second.getState().remember(diff(threadRef("last")));
       expect(await saved()).toEqual([closedLast, closedInSecond, closedInFirst]);
+
+      const closedOnlyInFirst = first.getState().remember(diff(threadRef("only-first")));
+      const closedInBoth: string[] = [];
+      for (let index = 0; index < 10; index += 1) {
+        first.getState().remember(diff(threadRef(`both-${index}`)));
+        const id = second.getState().remember(diff(threadRef(`both-${index}`)));
+        closedInBoth.unshift(id);
+      }
+      expect((await saved()).slice(0, 11)).toEqual([...closedInBoth, closedOnlyInFirst]);
     } finally {
       vi.unstubAllGlobals();
       vi.resetModules();

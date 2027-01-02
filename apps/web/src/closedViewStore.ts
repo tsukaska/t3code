@@ -186,6 +186,10 @@ export const useClosedViewStore = create<ClosedViewStoreState>()(
         ...current,
         entries: Object.values((persisted as SavedClosedViews | undefined)?.entriesById ?? {})
           .toReversed()
+          // Two browser tabs that closed the same view each saved it under their own id.
+          .filter(
+            (entry, index, all) => all.findIndex((other) => sameTarget(other, entry)) === index,
+          )
           .slice(0, MAX_ENTRIES),
       }),
     },
