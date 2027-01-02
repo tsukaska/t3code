@@ -1594,10 +1594,13 @@ describe("mobile composer drafts", () => {
       if (failure === "decode") return;
 
       setComposerDraftText("environment-1:saved", "Typed while unreadable");
+      await vi.advanceTimersByTimeAsync(1_000);
       composerDraftFileMocks.setReadError(null);
-      await flushComposerDrafts();
+      // As a composer does when it opens. Nothing else is typed.
+      await waitForComposerDraftsLoaded();
+      await vi.advanceTimersByTimeAsync(1_000);
       const { drafts } = JSON.parse(composerDraftFileMocks.getDocument()!);
-      expect(drafts["environment-1:new"].text).toBe("Keep my new edits too");
+      expect(drafts["environment-1:new"]?.text).toBe("Keep my new edits too");
       expect(drafts["environment-1:saved"].text).toContain("Saved draft");
       expect(drafts["environment-1:saved"].text).toContain("Typed while unreadable");
       expect(drafts["environment-1:saved"].attachments).toHaveLength(1);

@@ -1407,6 +1407,8 @@ export function ensureComposerDraftsLoaded(): void {
       });
     }
     appAtomRegistry.set(composerDraftsLoadedAtom, true);
+    // Edits whose save failed with the read have not been written.
+    if (persistRetryNeeded && persistTimer === null) schedulePersistComposerState();
   });
   loadPromise = loading;
   void loading.catch((cause) => {
