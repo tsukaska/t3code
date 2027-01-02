@@ -271,7 +271,7 @@ it("comes back at the review it left when rows above it are taller than their es
       () => {
         scroller!.scrollTop += 150;
         // Partway into the review, past the height a row is estimated at.
-        expect(top(screen)).toBeLessThan(-150);
+        expect(top(screen)).toBeLessThan(-450);
       },
       { interval: 16, timeout: 10_000 },
     );

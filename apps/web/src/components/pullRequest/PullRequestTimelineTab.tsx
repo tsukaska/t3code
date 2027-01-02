@@ -1041,37 +1041,50 @@ export const PullRequestTimelineTab = memo(function PullRequestTimelineTab({
     reveal();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- runs for each clicked link and again when activity resolves its row
   }, [revealUrl, targetIndex]);
-  const [initialScrollIndex] = useState(() => {
+  const [restoredPosition] = useState(() => {
     const position = timelinePositionByScopeKey.get(viewKey);
     if (!position || revealUrl !== undefined) return undefined;
     const index = rows.findIndex((row) => timelineRowId(row) === position.rowId);
     // A force-push can remove the saved commit; its old index is the nearest place left.
     return index < 0
-      ? { index: Math.min(position.index, Math.max(rows.length - 1, 0)), viewOffset: 0 }
-      : { index, viewOffset: -position.offset };
+      ? { index: Math.min(position.index, Math.max(rows.length - 1, 0)), offset: 0 }
+      : { index, offset: position.offset };
   });
-  const [restoringPosition, setRestoringPosition] = useState(initialScrollIndex !== undefined);
-  // Measure the restored row even when its estimated bounds end before the saved offset into it.
+  const [restoringPosition, setRestoringPosition] = useState(restoredPosition !== undefined);
+  const finishRestore = () => {
+    const list = listRef.current;
+    const scroller = list?.getScrollableNode();
+    const row = restoredPosition && list?.getState().elementAtIndex(restoredPosition.index);
+    // The list opened with the row at the top; now that it is measured, go back to the place in it.
+    if (restoredPosition && scroller && row) {
+      // Otherwise the list checks its opening scroll half a second later and undoes this.
+      list!.cancelScroll();
+      stopHolding.current ??= holdLinkedNodeInView(row, scroller, () => -restoredPosition.offset);
+    }
+    setRestoringPosition(false);
+  };
   const alwaysRenderIndices =
-    restoringPosition && initialScrollIndex
-      ? [initialScrollIndex.index, ...editingIndices]
+    restoringPosition && restoredPosition
+      ? [restoredPosition.index, ...editingIndices]
       : editingIndices;
   const savePosition = useEffectEvent(() => {
     const list = listRef.current;
     const scroller = list?.getScrollableNode();
     // A hidden panel reads as scrolled to the top.
     if (!list || !scroller?.clientHeight) return;
+    const state = list.getState();
     const top = list.anchorVisibleContent({ hold: false });
-    const index = top && list.getState().indexByKey(top.key);
+    const index = top && state.indexByKey(top.key);
     const row = index === undefined ? undefined : rows[index];
-    if (!top || index === undefined || !row) return;
+    const element = index === undefined ? undefined : state.elementAtIndex(index);
+    if (index === undefined || !row || !element) return;
     // Left at the top, it reopens at the top, where newer activity arrives.
     if (scroller.scrollTop <= 0) timelinePositionByScopeKey.delete(viewKey);
     else
       timelinePositionByScopeKey.set(viewKey, {
         rowId: timelineRowId(row),
         index,
-        offset: top.offset,
+        offset: scroller.getBoundingClientRect().top - element.getBoundingClientRect().top,
       });
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- rows measured after the last scroll event move without another, so the place is read once more on the way out
@@ -1188,8 +1201,8 @@ export const PullRequestTimelineTab = memo(function PullRequestTimelineTab({
       {...(alwaysRenderIndices.length > 0
         ? { alwaysRender: { indices: alwaysRenderIndices } }
         : {})}
-      {...(initialScrollIndex ? { initialScrollIndex } : {})}
-      onLoad={() => setRestoringPosition(false)}
+      {...(restoredPosition ? { initialScrollIndex: restoredPosition.index } : {})}
+      onLoad={finishRestore}
       onScroll={() => savePosition()}
       tabIndex={-1}
       data-workspace-focus-default
