@@ -63,6 +63,25 @@ describe("HTML in native Markdown", () => {
     ).toEqual(lines);
   });
 
+  it.each([
+    ["<table><tr><td>a</td></tr><tr><td>---</td></tr></table>", ["a", "---"]],
+    [
+      "<table><tr><th>#</th><th>Name</th></tr><tr><td>1.</td><td>x</td></tr></table>",
+      ["# Name", "1. x"],
+    ],
+    [
+      "<table><tr><td>***</td><td>-</td></tr><tr><td><b>```</b></td></tr></table>",
+      ["*** -", "```"],
+    ],
+    ["<ul><li>a</li><li>- b</li><li>> c</li><li>===</li></ul>", ["a", "- b", "> c", "==="]],
+    ["<table>\n<tr><td>a</td></tr><tr>\n      <td>b</td></tr></table>", ["a", "b"]],
+  ])("keeps block markers in separated cells and items as text: %s", async (html, lines) => {
+    const tree = await parseMarkdown(markdownForNativeRendering(html, undefined));
+    expect(tree.children?.map(({ type }) => type)).toEqual(["Paragraph"]);
+    const text = tree.children![0]!.children!.map(({ content }) => content ?? "\n").join("");
+    expect(text.split("\n").map((line) => line.trim())).toEqual(lines);
+  });
+
   it("leaves a list written over several lines as it was", () => {
     const html = "<ul>\n  <li>one</li>\n  <li>two</li>\n</ul>";
     expect(markdownForNativeRendering(html, undefined)).toBe("\n  one\n  two\n");

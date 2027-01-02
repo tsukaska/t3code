@@ -369,8 +369,25 @@ export function markdownHtmlContent(
     options.ruby ?? rubyMarkdown(tags.map((tag) => tag[0]).filter((tag) => RUBY_TAG.test(tag)));
   // Kept as non-empty parts: reading the end of a `+=`-built string makes V8 copy all of it.
   const result: string[] = [];
+  // Whether the output is at the start of a line, and whether a separator began that line.
+  let lineBlank = true;
+  let lineSeparated = false;
   const append = (part: string) => {
-    if (part) result.push(part);
+    if (!part) return;
+    result.push(part);
+    lineBlank =
+      !/\S/.test(part.slice(part.lastIndexOf("\n") + 1)) && (lineBlank || part.includes("\n"));
+    if (!lineBlank) lineSeparated = false;
+  };
+  // The source after the run of tags that `offset` is in, scanned once per run.
+  let tagRunEnd = 0;
+  const textAfterTags = (offset: number, from: number) => {
+    if (offset >= tagRunEnd) {
+      tagRunEnd = offset;
+      for (let next = from; tags[next]?.index === tagRunEnd; next += 1)
+        tagRunEnd += tags[next]![0].length;
+    }
+    return tagRunEnd;
   };
   let headingStart: number | undefined;
   const closeHeading = (closingBreak: string) => {
@@ -389,7 +406,18 @@ export function markdownHtmlContent(
   let end = 0;
   for (let index = 0; index < tags.length; index += 1) {
     const match = tags[index]!;
-    const text = content.slice(end, match.index);
+    let text = content.slice(end, match.index);
+    if (!options.inline && !options.scriptsOnly && anchors.open === 0 && /\S/.test(text)) {
+      if (lineBlank && lineSeparated) text = literalBlockStart(text);
+      // A space or line break will stand between this line's first text and the next one's.
+      const lineStart = text.lastIndexOf("\n") + 1;
+      if (
+        (lineStart > 0 || (lineBlank && !lineSeparated)) &&
+        /\S/.test(content[textAfterTags(match.index, index)] ?? "") &&
+        separatesInRun(tags, index)
+      )
+        text = text.slice(0, lineStart) + literalBlockStart(text.slice(lineStart));
+    }
     append(anchors.open > 0 ? labelOutput(escapeLinkLabel(text), anchors) : text);
     const closing = tags[index + 1];
     const scripted = closing
@@ -431,8 +459,15 @@ export function markdownHtmlContent(
     let replacement = htmlTagMarkdown(rawTag, anchors, ruby, options);
     if (replacement === ")" && RUBY_TAG.test(rawTag))
       replacement = readingEnd(content, end, options.following);
-    if (!options.inline && /\S/.test(content[end] ?? ""))
-      replacement ||= compactSeparator(rawTag, anchors.open > 0, /\S$/.test(result.at(-1) ?? ""));
+    if (!options.inline && !replacement && /\S/.test(content[end] ?? "")) {
+      replacement = compactSeparator(rawTag, anchors.open > 0, /\S$/.test(result.at(-1) ?? ""));
+      if (replacement.includes("\n")) {
+        // A second line break would end the paragraph and make an indented next line code.
+        NEXT_LINE.lastIndex = textAfterTags(end, index + 1);
+        if (NEXT_LINE.test(content)) replacement = "";
+        else lineSeparated = true;
+      }
+    }
     if (replacement === "[" && partsEndInBang(result))
       result[result.length - 1] = `${result.at(-1)!.slice(0, -1)}\\!`;
     append(
@@ -447,7 +482,8 @@ export function markdownHtmlContent(
         : replacement,
     );
   }
-  const text = content.slice(end);
+  let text = content.slice(end);
+  if (lineBlank && lineSeparated && anchors.open === 0) text = literalBlockStart(text);
   append(anchors.open > 0 ? labelOutput(escapeLinkLabel(text), anchors) : text);
   closeHeading("");
   return result.join("");
@@ -467,6 +503,24 @@ function partsEndInBang(parts: readonly string[]): boolean {
     if (position >= 0) break;
   }
   return backslashes % 2 === 0;
+}
+
+const NEXT_LINE = /[ \t]*\r?\n/y;
+const BLOCK_START =
+  /^([ \t]*)(?:(\d{1,9})(?=[.)](?:\s|$))|(?=[-+](?:[-|:\s]|$)|\*\s|[*_][*_ \t]*$|=+\s*$|#{1,6}(?:\s|$)|[>|]|:-|~{3}|`{3,}(?![^`]*`)))/;
+
+/** `text` with a list, heading, rule or other block marker at its start escaped. */
+function literalBlockStart(text: string): string {
+  return text.replace(BLOCK_START, "$1$2\\");
+}
+
+/** Whether `compactSeparator` parts the text on both sides of the tags from `index` on. */
+function separatesInRun(tags: readonly RegExpExecArray[], index: number): boolean {
+  for (let next = index; ; next += 1) {
+    const tag = tags[next]!;
+    if (compactSeparator(tag[0], false, true)) return true;
+    if (tags[next + 1]?.index !== tag.index + tag[0].length) return false;
+  }
 }
 
 /** What keeps table cells, rows and list items apart when the HTML has no space between them. */
