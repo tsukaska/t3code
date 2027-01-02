@@ -1,0 +1,192 @@
+[
+ {
+  "branch": "fix/pull-request-without-url-parse",
+  "title": "fix(web): GitHub pull requests open in browsers without URL.parse",
+  "body": "bodies/pull-request-without-url-parse.md"
+ },
+ {
+  "branch": "fix/folder-project-pull-request-rows",
+  "title": "fix(web): every linked pull request in a multi-repo folder gets its checks and Merge button",
+  "body": "bodies/folder-project-pull-request-rows.md"
+ },
+ {
+  "branch": "fix/escape-cancels-list-drags-only",
+  "title": "fix(web): Escape cancels a list drag without stopping the turn or closing Settings",
+  "body": "bodies/escape-cancels-list-drags-only.md"
+ },
+ {
+  "branch": "fix/remote-link-error-announced",
+  "title": "fix(web): screen readers hear why adding an environment by remote link failed",
+  "body": "bodies/remote-link-error-announced.md"
+ },
+ {
+  "branch": "fix/phone-pull-request-partial-word-search",
+  "title": "fix(mobile): pull request search keeps partial-word matches after GitHub answers",
+  "body": "bodies/phone-pull-request-partial-word-search.md"
+ },
+ {
+  "branch": "fix/escaped-brackets-in-forge-text",
+  "title": "fix(clients): escaped brackets in issues and phone pull requests no longer render as math",
+  "body": "bodies/escaped-brackets-in-forge-text.md"
+ },
+ {
+  "branch": "fix/voice-recordings-after-database-closes",
+  "title": "fix(web): voice recordings keep saving after the browser closes their database",
+  "body": "bodies/voice-recordings-after-database-closes.md"
+ },
+ {
+  "branch": "fix/closed-tabs-from-other-browser-tabs",
+  "title": "fix(web): reopen closed tab keeps what other browser tabs closed",
+  "body": "bodies/closed-tabs-from-other-browser-tabs.md"
+ },
+ {
+  "branch": "fix/sidebar-search-modified-arrows",
+  "title": "fix(web): Shift+Arrow selects text in the sidebar search again",
+  "body": "bodies/sidebar-search-modified-arrows.md"
+ },
+ {
+  "branch": "fix/phone-message-indentation",
+  "title": "fix(mobile): sent messages keep the spaces typed at the start of a line",
+  "body": "bodies/phone-message-indentation.md"
+ },
+ {
+  "branch": "fix/phone-message-single-tildes",
+  "title": "fix(mobile): single tildes in sent messages no longer strike text",
+  "body": "bodies/phone-message-single-tildes.md"
+ },
+ {
+  "branch": "fix/phone-message-list-numbers",
+  "title": "fix(mobile): sent messages keep the numbers written on list items",
+  "body": "bodies/phone-message-list-numbers.md"
+ },
+ {
+  "branch": "fix/phone-collapsed-pr-comments",
+  "title": "fix(mobile): collapsed pull request comments no longer come up blank",
+  "body": "bodies/phone-collapsed-pr-comments.md"
+ },
+ {
+  "branch": "fix/phone-pr-file-counts",
+  "title": "fix(mobile): pull request file counts ignore the hide whitespace setting",
+  "body": "bodies/phone-pr-file-counts.md"
+ },
+ {
+  "branch": "fix/phone-review-guide-diff",
+  "title": "fix(mobile): a rewritten review guide no longer shows code from before a push",
+  "body": "bodies/phone-review-guide-diff.md"
+ },
+ {
+  "branch": "fix/phone-insight-line-breaks",
+  "title": "fix(mobile): Claude insight blocks keep their line breaks",
+  "body": "bodies/phone-insight-line-breaks.md"
+ },
+ {
+  "branch": "fix/nitro-wrapped-link-definitions",
+  "title": "fix(mobile-nitro): link definitions that wrap onto the next line keep working",
+  "body": "bodies/nitro-wrapped-link-definitions.md"
+ },
+ {
+  "branch": "fix/phone-html-tables-and-lists",
+  "title": "fix(mobile): HTML tables and lists written on one line no longer run together",
+  "body": "bodies/phone-html-tables-and-lists.md"
+ },
+ {
+  "branch": "fix/phone-work-log-paths",
+  "title": "fix(mobile): show work log file paths from the workspace root",
+  "body": "bodies/phone-work-log-paths.md"
+ },
+ {
+  "branch": "fix/mobile-merge-back-error",
+  "title": "fix(mobile): say why a merge back was refused",
+  "body": "bodies/mobile-merge-back-error.md"
+ },
+ {
+  "branch": "fix/phone-pr-thread-link",
+  "title": "fix(mobile): link a thread started from a pull request to it",
+  "body": "bodies/phone-pr-thread-link.md"
+ },
+ {
+  "branch": "fix/nitro-audio-overlap",
+  "title": "fix(nitro): starting an audio clip pauses the one already playing",
+  "body": "bodies/nitro-audio-overlap.md"
+ },
+ {
+  "branch": "fix/phone-scheduled-tasks-loading",
+  "title": "fix(mobile): Scheduled tasks shows loading while an environment connects",
+  "body": "bodies/phone-scheduled-tasks-loading.md"
+ },
+ {
+  "branch": "fix/mobile-branch-search-loading",
+  "title": "fix(mobile): branch search shows loading until the server answers",
+  "body": "bodies/mobile-branch-search-loading.md"
+ },
+ {
+  "branch": "fix/nitro-queued-edit-image-removal",
+  "title": "fix(nitro): say when a queued message starts before an image removal is saved",
+  "body": "bodies/nitro-queued-edit-image-removal.md"
+ },
+ {
+  "branch": "fix/phone-thread-row-error-text",
+  "title": "fix(mobile): failed thread rows show the error's sentence, not its JSON",
+  "body": "bodies/phone-thread-row-error-text.md"
+ },
+ {
+  "branch": "fix/mobile-issue-link-fallback",
+  "title": "fix(mobile): an issue that fails to load can still be opened on its tracker",
+  "body": "bodies/mobile-issue-link-fallback.md"
+ },
+ {
+  "branch": "fix/phone-new-chat-subfolder-name",
+  "title": "fix(mobile): a new chat in a sub-folder project names that folder",
+  "body": "bodies/phone-new-chat-subfolder-name.md"
+ },
+ {
+  "branch": "fix/phone-hide-plan-agent",
+  "title": "fix(mobile): the phones no longer offer OpenCode's Plan agent",
+  "body": "bodies/phone-hide-plan-agent.md"
+ },
+ {
+  "branch": "fix/readable-forge-errors",
+  "title": "fix(clients): pull request and issue errors no longer start with internal text",
+  "body": "bodies/readable-forge-errors.md"
+ },
+ {
+  "branch": "fix/phone-settings-search-titles",
+  "title": "fix(mobile): settings search finds settings by the names their pages show",
+  "body": "bodies/phone-settings-search-titles.md"
+ },
+ {
+  "branch": "fix/nitro-review-partial-preview",
+  "title": "fix(mobile-nitro): review keeps loading until new files are listed",
+  "body": "bodies/nitro-review-partial-preview.md"
+ },
+ {
+  "branch": "fix/compact-chip-number-format",
+  "title": "fix(mobile): the compact control writes token counts in the app's number format",
+  "body": "bodies/compact-chip-number-format.md"
+ },
+ {
+  "branch": "fix/phone-dates-app-language",
+  "title": "fix(mobile): dates and times follow the app's language, not the phone's",
+  "body": "bodies/phone-dates-app-language.md"
+ },
+ {
+  "branch": "fix/phone-palette-scratch-name",
+  "title": "fix(mobile): the command palette shows \"No project\" in the app's language",
+  "body": "bodies/phone-palette-scratch-name.md"
+ },
+ {
+  "branch": "fix/mobile-long-gbk-file",
+  "title": "fix(mobile): long GBK files no longer turn into replacement characters past 1 MB",
+  "body": "bodies/mobile-long-gbk-file.md"
+ },
+ {
+  "branch": "fix/nitro-copy-windows-path",
+  "title": "fix(mobile-nitro): Copy path uses backslashes for files on a Windows machine",
+  "body": "bodies/nitro-copy-windows-path.md"
+ },
+ {
+  "branch": "fix/mobile-markdown-preview-images",
+  "title": "fix(mobile): refresh images when a Markdown file is refreshed",
+  "body": "bodies/mobile-markdown-preview-images.md"
+ }
+]
