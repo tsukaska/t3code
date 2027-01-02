@@ -1,0 +1,12 @@
+[
+ {
+  "branch": "fix/phone-pin-moves-with-offline-machine",
+  "title": "fix(mobile): pins with the same saved place can be reordered while another machine is offline",
+  "body": "bodies/phone-pin-moves-with-offline-machine.md"
+ },
+ {
+  "branch": "fix/tanstack-source-issue-created-without-labels",
+  "title": "fix(tanstack-source): say the issue was created when its labels or assignees fail",
+  "body": "bodies/tanstack-source-issue-created-without-labels.md"
+ }
+]
