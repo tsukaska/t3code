@@ -42,6 +42,15 @@ describe("chat math parsing", () => {
     expect(literal).toContain("`\\[code\\]`");
   });
 
+  it("leaves code inside a forge's escaped brackets as written", () => {
+    expect(markdownWithLiteralTexDelimiters("\uFEFF\\[\nrun `f\\(x\\)` \\(now\\)\n\\]")).toBe(
+      "\uFEFF&#91;\nrun `f\\(x\\)` &#40;now&#41;\n&#93;",
+    );
+    expect(markdownWithLiteralTexDelimiters("\\[\r\n```\r\n\\(x\\)\r\n```\r\n\\]")).toBe(
+      "&#91;\r\n```\r\n\\(x\\)\r\n```\r\n&#93;",
+    );
+  });
+
   it("reads the four delimiters models emit", () => {
     expect(formulas("Inline $x^2$ and \\(y_1\\), display $$a+b$$ and \\[c\\].")).toEqual([
       ["inline", "x^2"],

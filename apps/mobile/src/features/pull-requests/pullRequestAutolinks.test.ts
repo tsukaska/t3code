@@ -39,6 +39,27 @@ describe("nativePullRequestMarkdown", () => {
     expect(native.sourceOffset(marker)).toBe(text.lastIndexOf("[ ]"));
   });
 
+  it("shows code inside escaped brackets as written", async () => {
+    const native = nativePullRequestMarkdown(
+      "\\[\nrun `f\\(x\\)`\n```\n\\(y\\)\n```\n\\]",
+      null,
+      false,
+    );
+    const tree = await parseEnrichedMarkdown(native.markdown, { latexMath: true });
+    expect(tree.children).toMatchObject([
+      {
+        children: [
+          { content: "[" },
+          { type: "SoftBreak" },
+          { content: "run " },
+          { type: "Code", children: [{ content: "f\\(x\\)" }] },
+        ],
+      },
+      { type: "CodeBlock", children: [{ content: "\\(y\\)\n" }] },
+      { children: [{ content: "]" }] },
+    ]);
+  });
+
   it("expands GitHub emoji aliases in prose and link labels, mapping offsets back", () => {
     const text =
       "- [ ] Ship :tada: #1 `:tada:`\n- [ ] [:+1: docs](https://x.dev/:tada:) https://x.dev/:tada: :asterisk:";

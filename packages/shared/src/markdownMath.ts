@@ -5,7 +5,7 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import { unified } from "unified";
 import { markdownWithWholeDisplayMath, mayContainMath } from "./markdownDisplayMath.ts";
-import { literalFileLinkLabel } from "./markdownLinks.ts";
+import { blankMarkdownCode, literalFileLinkLabel } from "./markdownLinks.ts";
 
 const mathParser = unified()
   .use(remarkParse)
@@ -100,14 +100,16 @@ const TEX_DELIMITER_REFERENCES: Readonly<Record<string, string>> = {
  */
 export function literalTexDelimiterEdits(source: string) {
   if (!source.includes("\\(") && !source.includes("\\[")) return [];
-  return markdownMathRanges(source).flatMap((range) =>
-    /^\\[([]/.test(range.source)
-      ? [...range.source.matchAll(/\\[^]/g)].flatMap((escape) => {
-          const value = TEX_DELIMITER_REFERENCES[escape[0]];
-          const start = range.start + escape.index;
-          return value === undefined ? [] : [{ start, end: start + 2, value }];
-        })
-      : [],
+  const ranges = markdownMathRanges(source).filter((range) => /^\\[([]/.test(range.source));
+  if (ranges.length === 0) return [];
+  // A formula can hold code, which is code again once the brackets around it are text.
+  const prose = blankMarkdownCode(source);
+  return ranges.flatMap((range) =>
+    [...range.source.matchAll(/\\[^]/g)].flatMap((escape) => {
+      const value = TEX_DELIMITER_REFERENCES[escape[0]];
+      const start = range.start + escape.index;
+      return value === undefined || prose[start] !== "\\" ? [] : [{ start, end: start + 2, value }];
+    }),
   );
 }
 
