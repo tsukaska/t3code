@@ -559,7 +559,7 @@ export function IssueDetailPanel({
 
   const markdownContext = {
     extensions: { mediaPage: { provider: detail.tracker, url: detail.url } },
-    lineBreaks: false,
+    lineBreaks: sourceControlClients.find(detail.tracker)?.hardLineBreaks ?? false,
     threadRef,
     repository: null,
     projectId: reference.projectId,

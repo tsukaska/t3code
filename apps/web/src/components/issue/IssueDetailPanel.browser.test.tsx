@@ -231,6 +231,19 @@ describe("IssueDetailPanel", () => {
     await expect.element(reveal).toHaveStyle({ opacity: "1" });
   });
 
+  it("keeps single line breaks in the description, as the host does", async () => {
+    setComments([]);
+    (detail as { body: string }).body = "first line\nsecond line";
+    await using stack = new AsyncDisposableStack();
+    stack.defer(() => void ((detail as { body: string }).body = ""));
+    stack.use(
+      await render(<IssueDetailPanel environmentId={"env-1" as never} reference={reference} />),
+    );
+    const text = page.getByText(/first line/);
+    await expect.element(text).toBeInTheDocument();
+    expect(text.element().querySelectorAll("br")).toHaveLength(1);
+  });
+
   it("leaves focus and a newly opened editor alone when the title finishes saving", async () => {
     setComments([]);
     const saved = Promise.withResolvers<AsyncResult.AsyncResult<void, string>>();
