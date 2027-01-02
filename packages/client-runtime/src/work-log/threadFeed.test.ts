@@ -1106,7 +1106,7 @@ describe("buildThreadFeed", () => {
       type: "command_execution",
       input: `cat ${root}/apps/web/src/Cart.tsx`,
     };
-    const labels = (item: OrchestrationV2TurnItem) => {
+    const labels = (item: OrchestrationV2TurnItem, workspace = root) => {
       const cache = createThreadFeedCache();
       const feed = buildThreadFeed(
         [projected({ ...userMessage(), runId: null }, 0), projected(item, 1)],
@@ -1130,8 +1130,27 @@ describe("buildThreadFeed", () => {
           },
         ).flatMap((row) => (row.type === "activity-group" ? row.activities : []))[0]?.groupStandIn
           ?.label;
-      return [workEntryRowLabel(entry, false, undefined, root), standIn(null), standIn(root)];
+      return [
+        workEntryRowLabel(entry, false, undefined, workspace),
+        standIn(null),
+        standIn(workspace),
+      ];
     };
+
+    const search: OrchestrationV2TurnItem = {
+      ...read,
+      toolName: "Grep",
+      input: { pattern: `${root}/apps/web`, path: `${root}/apps/web` },
+    };
+    const deep = `${"nested/".repeat(20)}Cart.tsx`;
+    const longRoot = `/Users/me/${"long/".repeat(20)}shop`;
+    const searched = `Searched ${root}/apps/web in web`;
+    expect(labels(search)).toEqual([searched, searched, searched]);
+    expect(labels({ ...edit, fileName: `${longRoot}/${deep}` }, longRoot)).toEqual([
+      deep,
+      expect.stringMatching(/\.\.\.$/),
+      deep,
+    ]);
 
     const full = `${root}/apps/web/src/Cart.tsx`;
     const short = "apps/web/src/Cart.tsx";

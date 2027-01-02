@@ -380,23 +380,49 @@ export function formatLiveThoughtPreview(markdown: string): string {
   );
 }
 
-/** `label` with the path it names, if that file is in the workspace, written from its root. */
-function workspaceRelativeLabel(
-  label: string,
+/** `path` from the workspace root, if it is in the workspace. */
+function workspacePath(path: string, workspaceRoot: string | null | undefined): string {
+  const relative = workspaceRelativeFilePath(path, workspaceRoot);
+  return relative === null || relative === "." ? path : relative;
+}
+
+/** `text` from the workspace root if it is one of the entry's paths; other text stays as written. */
+function workspacePathPreview(
+  text: string,
   entry: WorkLogPresentationEntry,
   workspaceRoot: string | null | undefined,
 ): string {
-  if (!workspaceRoot || entry.command) return label;
+  if (!workspaceRoot || entry.command) return text;
   const item = entry.structuredPayload;
-  const paths = [
-    ...(entry.changedFiles ?? []),
-    ...collectToolFilePaths(item?.type === "dynamic_tool" ? { input: item.input } : entry.toolData),
-  ];
-  const path = paths.find((candidate) => candidate !== "" && label.includes(candidate));
-  const relative = path === undefined ? null : workspaceRelativeFilePath(path, workspaceRoot);
-  return path === undefined || relative === null || relative === "."
-    ? label
-    : label.replace(path, () => relative);
+  const isPath =
+    entry.changedFiles?.includes(text) ||
+    collectToolFilePaths(
+      item?.type === "dynamic_tool" ? { input: item.input } : entry.toolData,
+    ).includes(text);
+  return isPath ? workspacePath(text, workspaceRoot) : text;
+}
+
+function workspaceFileLabel(
+  entry: WorkLogPresentationEntry,
+  resolve: M,
+  workspaceRoot: string | null | undefined,
+): string | undefined {
+  const path = entry.changedFiles?.[0];
+  return workEntryFileLabel(entry, resolve, path && workspacePath(path, workspaceRoot));
+}
+
+/** The activity's summary, with the file a read names written from the workspace root. */
+function workspaceSummary(
+  activity: ThreadFeedActivity,
+  resolve: M,
+  workspaceRoot: string | null,
+): string {
+  const item = activity.projectedItem.item;
+  const path =
+    item.type === "dynamic_tool" ? collectToolFilePaths({ input: item.input })[0] : undefined;
+  return path && activity.summary === formatReadToolLabel(path, 0, resolve)
+    ? formatReadToolLabel(workspacePath(path, workspaceRoot), 0, resolve)
+    : activity.summary;
 }
 
 export function workEntryRowLabel(
@@ -404,18 +430,6 @@ export function workEntryRowLabel(
   expanded = false,
   resolve: M = mSource,
   workspaceRoot?: string | null,
-): string {
-  return workspaceRelativeLabel(
-    fullWorkEntryRowLabel(entry, expanded, resolve),
-    entry,
-    workspaceRoot,
-  );
-}
-
-function fullWorkEntryRowLabel(
-  entry: WorkLogPresentationEntry,
-  expanded: boolean,
-  resolve: M,
 ): string {
   if (entry.itemType === "fork") return entry.label;
   // A retry's message outlives its outcome, so the collapsed row shows its lifecycle instead.
@@ -441,7 +455,7 @@ function fullWorkEntryRowLabel(
     resolve,
   );
   if (commandless) return commandless;
-  const fileLabel = workEntryFileLabel(entry, resolve);
+  const fileLabel = workspaceFileLabel(entry, resolve, workspaceRoot);
   if (fileLabel) return compactWorkEntryText(fileLabel);
   const action = toolGroupAction(entry);
   const isToolRead = action === "read" && entry.itemType === "dynamic_tool";
@@ -461,7 +475,7 @@ function fullWorkEntryRowLabel(
     const [firstPath] = entry.changedFiles ?? collectToolFilePaths(entry.toolData);
     if (firstPath) {
       return formatReadToolLabel(
-        firstPath,
+        workspacePath(firstPath, workspaceRoot),
         Math.max(0, (entry.changedFiles?.length ?? 1) - 1),
         resolve,
       );
@@ -470,12 +484,14 @@ function fullWorkEntryRowLabel(
   }
   const preview =
     entry.command ??
-    (isToolRead || (!expanded && isSearch) ? null : entry.detail) ??
+    (isToolRead || (!expanded && isSearch) || entry.detail === undefined
+      ? null
+      : workspacePathPreview(entry.detail, entry, workspaceRoot)) ??
     (entry.changedFiles?.length
       ? entry.changedFiles.length === 1
-        ? entry.changedFiles[0]!
+        ? workspacePath(entry.changedFiles[0]!, workspaceRoot)
         : resolve(
-            msg`${{ path: entry.changedFiles[0]! }} +${{ count: String(entry.changedFiles.length - 1) }} more`,
+            msg`${{ path: workspacePath(entry.changedFiles[0]!, workspaceRoot) }} +${{ count: String(entry.changedFiles.length - 1) }} more`,
           )
       : null);
   if (expanded) return preview?.trim() ? truncate(preview, WORK_LOG_LABEL_MAX_LENGTH) : entry.label;
@@ -1288,12 +1304,17 @@ function toFeedActivity(
   };
 }
 
-function singleToolCallLabel(activity: ThreadFeedActivity, expanded: boolean, resolve: M): string {
+function singleToolCallLabel(
+  activity: ThreadFeedActivity,
+  expanded: boolean,
+  resolve: M,
+  workspaceRoot: string | null,
+): string {
   if (activity.workEntry.itemType === "reasoning")
     return expanded
       ? resolve(msg("Thought"))
       : compactWorkEntryText(activity.workEntry.detail ?? "") || resolve(msg("Thought"));
-  const fileLabel = workEntryFileLabel(activity.workEntry, resolve);
+  const fileLabel = workspaceFileLabel(activity.workEntry, resolve, workspaceRoot);
   if (fileLabel) return compactWorkEntryText(fileLabel);
   const presentation = resolveWorkEntryToolPresentation(activity.workEntry, "completed", resolve);
   if (presentation) return presentation.displayName;
@@ -1302,7 +1323,7 @@ function singleToolCallLabel(activity: ThreadFeedActivity, expanded: boolean, re
   const command = activity.workEntry.command?.trim();
   return command
     ? truncate(commandDisplayText(command), WORK_LOG_LABEL_MAX_LENGTH)
-    : activity.summary;
+    : workspaceSummary(activity, resolve, workspaceRoot);
 }
 
 function isEmptyMessage(entry: RawThreadFeedEntry): boolean {
@@ -3488,22 +3509,21 @@ function appendToolGroupRows(
       break;
     }
   }
-  const fullSummary = live
+  const summary = live
     ? (expanded || thought || streamingThoughtItemId !== undefined) &&
       latestActivity.workEntry.itemType === "reasoning"
       ? latestActivity.lifecycleStatus === "inProgress"
         ? resolve(msg("Thinking"))
         : resolve(msg("Thought"))
-      : liveToolActivitySummary(latestActivity, live, windowsHost, resolve)
+      : liveToolActivitySummary(latestActivity, live, windowsHost, resolve, workspaceRoot)
     : singleActivity !== null &&
         singleActivity.toolLike &&
         (toolGroupAction(singleActivity.workEntry) !== "edit" ||
           workEntryFileAction(singleActivity.workEntry))
-      ? singleToolCallLabel(singleActivity, expanded, resolve)
+      ? singleToolCallLabel(singleActivity, expanded, resolve, workspaceRoot)
       : singleActivity !== null && !singleActivity.toolLike
         ? singleActivity.workEntry.label
         : groupSummary.summary;
-  const summary = workspaceRelativeLabel(fullSummary, latestActivity.workEntry, workspaceRoot);
   const id = shimmer ? LIVE_ACTIVITY_ROW_ID : `${live ? "work-live" : "work-toggle"}:${groupId}`;
   // Lone calls replace the header and disclose directly; lone thoughts retain the header to show text on expansion.
   if (singleActivity !== null && singleActivity.workEntry.itemType !== "reasoning") {
@@ -3603,6 +3623,7 @@ function liveToolActivitySummary(
   presentTense: boolean,
   windowsHost: boolean,
   resolve: M,
+  workspaceRoot: string | null,
 ): string {
   const status = liveActivityToolStatus(activity.lifecycleStatus, presentTense);
   if (activity.workEntry.itemType === "reasoning") {
@@ -3611,7 +3632,7 @@ function liveToolActivitySummary(
         (status === "inProgress" ? resolve(msg("Thinking")) : resolve(msg("Thought"))),
     );
   }
-  const fileLabel = workEntryFileLabel(activity.workEntry, resolve);
+  const fileLabel = workspaceFileLabel(activity.workEntry, resolve, workspaceRoot);
   if (fileLabel) return compactWorkEntryText(fileLabel);
   const presentation = resolveWorkEntryToolPresentation(
     { ...activity.workEntry, toolLifecycleStatus: status },
@@ -3647,7 +3668,11 @@ function liveToolActivitySummary(
   }
   return (
     commandlessCommandLabel(activity.workEntry, status, resolve) ??
-    compactWorkEntryText(activity.detail ?? activity.summary)
+    compactWorkEntryText(
+      activity.detail === null
+        ? workspaceSummary(activity, resolve, workspaceRoot)
+        : workspacePathPreview(activity.detail, activity.workEntry, workspaceRoot),
+    )
   );
 }
 
