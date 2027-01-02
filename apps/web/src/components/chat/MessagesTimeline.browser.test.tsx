@@ -1714,7 +1714,11 @@ describe("MessagesTimeline citations", () => {
     );
   }
 
-  it("keeps the reader's row still when earlier turns take long to draw", async () => {
+  it.each([
+    { when: "earlier turns take long to draw", dropsFirstMove: false },
+    // WebKit drops a scroll made while the wheel is still gliding.
+    { when: "the browser drops the list's first move", dropsFirstMove: true },
+  ])("keeps the reader's row still when $when", async ({ dropsFirstMove }) => {
     setup();
     const routeThreadKey = `environment-local:thread-slow-${Math.random().toString(36).slice(2)}`;
     const turn = (name: string, lines: number) => [
@@ -1756,6 +1760,8 @@ describe("MessagesTimeline citations", () => {
 
     using _clock = { [Symbol.dispose]: () => vi.useRealTimers() };
     vi.setSystemTime(0);
+    const scrollBy = vi.spyOn(viewport, "scrollBy");
+    if (dropsFirstMove) scrollBy.mockImplementationOnce(() => {});
     await act(() => loadEarlier());
 
     await vi.waitFor(() => {
