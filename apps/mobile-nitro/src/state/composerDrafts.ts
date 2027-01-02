@@ -228,7 +228,12 @@ function load() {
       if (readFailed) {
         for (const [key, draft] of Object.entries(saved)) {
           const typed = current[key];
-          if (typed && !key.includes(QUEUED_EDIT_MARKER)) drafts[key] = mergeDraft(typed, draft);
+          if (!typed || key.includes(QUEUED_EDIT_MARKER)) continue;
+          // A record attached again since is newer than the saved one.
+          const records = draft.records.filter(
+            (saved) => !typed.records.some((record) => record.contextId === saved.contextId),
+          );
+          drafts[key] = mergeDraft(typed, { ...draft, records });
         }
       }
       // An edit of a queued message ends with the app, so the draft it left goes back to its

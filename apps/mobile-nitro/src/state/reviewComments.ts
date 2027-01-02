@@ -140,8 +140,8 @@ function load(): Promise<void> {
         if (changed) appAtomRegistry.set(stateAtom, next);
         appAtomRegistry.set(readyAtom, true);
       });
-      // Comments added since the failed read have not been written.
-      if (readFailed && Object.keys(current).length > 0) void save();
+      // Comments added or cleared since the failed read have not been written.
+      if (readFailed) void save();
     })
     .catch((cause: unknown) => {
       loading = undefined;

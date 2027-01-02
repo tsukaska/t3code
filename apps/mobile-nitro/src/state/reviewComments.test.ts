@@ -242,6 +242,24 @@ it.each(["a failed read", "a record this build cannot read"])(
   },
 );
 
+it("keeps comments cleared during a failed read cleared after it recovers", async () => {
+  const first = await launch();
+  const ref = { environmentId: EnvironmentId.make("env"), threadId: ThreadId.make("cleared") };
+  let write = storage.nextWrite();
+  first.addReviewComment(ref, target, "Cleared while unreadable");
+  const raw = await write;
+  const gate = Promise.reject(new Error("EPERM"));
+  gate.catch(() => undefined);
+
+  const second = await launch(raw, gate);
+  second.clearReviewComments(ref);
+  await expect(second.waitForReviewCommentsLoaded()).rejects.toThrow("EPERM");
+  write = storage.nextWrite();
+  storage.readable();
+  await second.waitForReviewCommentsLoaded();
+  expect(await write).not.toContain("Cleared while unreadable");
+});
+
 it("moves pending comments to another thread, updates its draft keys, and saves the move", async () => {
   const {
     addReviewComment,

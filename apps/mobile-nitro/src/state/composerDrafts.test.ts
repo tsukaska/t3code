@@ -84,7 +84,10 @@ vi.mock("../platform/native.ts", () => ({
           },
           "env:stale~queued-edit~run-3": { text: "Recovered over a deleted mention" },
           "env:typing": { text: "Unsent draft" },
-          "env:unread-at-first": { text: "Saved before the failed read" },
+          "env:unread-at-first": {
+            text: "Saved before the failed read",
+            context: { version: 1, records: [threadContextRecord(ref, "Old title")] },
+          },
           "unread:thread": unreadableDraft,
           "env:typing~queued-edit~run-2": { text: "Other unsaved edit" },
         },
@@ -502,6 +505,8 @@ it("keeps saved drafts and the text typed meanwhile when the file cannot be read
   failedReads.left = 2;
   launched.setComposerDraftText("env:new", "Typed while unreadable");
   launched.setComposerDraftText("env:unread-at-first", "Typed in the same thread");
+  const renamed = threadContextRecord(ref, "New title");
+  launched.addComposerDraftRecord("env:unread-at-first", renamed);
   writeDocumentFile.mockClear();
   await launched.flushComposerDrafts();
   expect(writeDocumentFile).not.toHaveBeenCalled();
@@ -513,7 +518,10 @@ it("keeps saved drafts and the text typed meanwhile when the file cannot be read
     expect(JSON.parse(writeDocumentFile.mock.lastCall![1]).drafts).toMatchObject({
       "env:typing": { text: "Unsent draft" },
       "env:new": { text: "Typed while unreadable" },
-      "env:unread-at-first": { text: "Saved before the failed read\n\nTyped in the same thread" },
+      "env:unread-at-first": {
+        text: "Saved before the failed read\n\nTyped in the same thread",
+        context: { records: [renamed] },
+      },
     }),
   );
 });

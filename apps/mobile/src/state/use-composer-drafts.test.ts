@@ -1591,6 +1591,16 @@ describe("mobile composer drafts", () => {
 
       expect(composerDraftFileMocks.getDocument()).toBe(original);
       expect(composerAttachmentCleanupMocks.remove).not.toHaveBeenCalled();
+      if (failure === "decode") return;
+
+      setComposerDraftText("environment-1:saved", "Typed while unreadable");
+      composerDraftFileMocks.setReadError(null);
+      await flushComposerDrafts();
+      const { drafts } = JSON.parse(composerDraftFileMocks.getDocument()!);
+      expect(drafts["environment-1:new"].text).toBe("Keep my new edits too");
+      expect(drafts["environment-1:saved"].text).toContain("Saved draft");
+      expect(drafts["environment-1:saved"].text).toContain("Typed while unreadable");
+      expect(drafts["environment-1:saved"].attachments).toHaveLength(1);
     },
   );
 

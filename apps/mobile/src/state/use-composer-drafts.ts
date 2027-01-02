@@ -747,6 +747,7 @@ export const composerCloudDraftsAtom = Atom.make<ComposerCloudDraftState>({
 // Drafts no composer can show. They are written back as they were read.
 let unreadableDrafts: ReadonlyArray<UnreadableSavedDraft> = [];
 let loadPromise: Promise<void> | null = null;
+let loadFailed = false;
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 let persistRetryNeeded = false;
 const persistenceQueue = new SerializedAsyncQueue();
@@ -761,6 +762,7 @@ const reportDraftSave = createDraftSaveReporter(() => {
 
 export function resetComposerDraftsLoadState(): void {
   loadPromise = null;
+  loadFailed = false;
   appAtomRegistry.set(composerDraftsLoadedAtom, false);
   persistRetryNeeded = false;
 }
@@ -1377,11 +1379,15 @@ export function ensureComposerDraftsLoaded(): void {
     }
     if (Object.keys(persisted.drafts).length > 0) {
       const current = appAtomRegistry.get(composerDraftsAtom);
-      appAtomRegistry.set(composerDraftsAtom, {
-        ...persisted.drafts,
-        ...current,
-      });
+      // After a failed read, current edits were made without seeing the saved draft, so both stay.
+      appAtomRegistry.set(
+        composerDraftsAtom,
+        loadFailed
+          ? mergeDraftEntries([...Object.entries(current), ...Object.entries(persisted.drafts)])
+          : { ...persisted.drafts, ...current },
+      );
     }
+    loadFailed = false;
     if (
       persisted.stickyModelSelection !== null &&
       appAtomRegistry.get(stickyComposerModelSelectionAtom) === null
@@ -1404,7 +1410,10 @@ export function ensureComposerDraftsLoaded(): void {
   });
   loadPromise = loading;
   void loading.catch((cause) => {
-    if (loadPromise === loading) loadPromise = null;
+    if (loadPromise === loading) {
+      loadPromise = null;
+      loadFailed = true;
+    }
     console.warn(
       "[composer-drafts] failed to hydrate drafts",
       isComposerDraftPersistenceError(cause)
